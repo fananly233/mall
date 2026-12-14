@@ -133,7 +133,7 @@
     }
 
     const handleAvatarSuccess = (result, uploadFile) => {
-        product.value.mainImage = '/api/pic/' + result.data
+        product.value.mainImage = result.data
     }
 
     import {useTokenStore} from "@/store/token.js";
@@ -163,11 +163,21 @@
     const secondCategoryList = ref([])
     const selectChange = (value) => {
       console.log(value)
-      categoryApi.selectSecondCategoryListByParentId(value).then(result => {
-        if (result.code === 0) {
-          secondCategoryList.value = result.data
-        }
-      })
+      productQuery.categoryId = ''
+      if(value){
+        categoryApi.selectSecondCategoryListByParentId(value).then(result => {
+          if (result.code === 0) {
+            secondCategoryList.value = result.data
+          }
+        })
+      }
+    }
+
+    const dialogDetailVisible = ref(false)
+    const detail=ref('')
+    const showDetail = (data) =>{
+      dialogDetailVisible.value = true
+      detail.value = data
     }
 
 </script>
@@ -220,10 +230,11 @@
                     <img :src="scope.row.mainImage" style="max-height: 40px; max-width: 120px;"/>
                 </template>
             </el-table-column>
-            <el-table-column fixed="right" label="Operations">
+            <el-table-column align="center" width="200px" fixed="right" label="Operations">
                 <template #default="{ row }">
-                    <el-button type="primary" @click="showUpdateDialog(row.id)">编辑</el-button>
-                    <el-button type="danger" @click="deleteById(row.id)">删除</el-button>
+                    <el-button size="small" type="primary" @click="showUpdateDialog(row.id)">编辑</el-button>
+                    <el-button size="small" type="danger" @click="deleteById(row.id)">删除</el-button>
+                    <el-button size="small" type="success" @click="showDetail(row.detail)">详情</el-button>
                 </template>
             </el-table-column>
         </el-table>
@@ -303,6 +314,18 @@
             </div>
         </template>
     </el-dialog>
+
+  <el-dialog v-model="dialogDetailVisible" :title="title" width="70%" :lock-scroll="false">
+    <div v-html="detail"></div>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="dialogDetailVisible = false">取消</el-button>
+        <el-button type="primary" @click="dialogDetailVisible = false">
+          确认
+        </el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
 <style>

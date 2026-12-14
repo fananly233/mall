@@ -17,4 +17,10 @@ import com.easy.mall.pojo.vo.ProductVO;
 public interface IProductService extends IService<Product> {
 
     IPage<ProductVO> list(ProductQuery productQuery);
+
+    Product selectById(Integer id);
+
+    Product selectById1(Integer id);
+
+    void update(Product product);
 }

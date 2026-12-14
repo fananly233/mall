@@ -3,6 +3,7 @@ package com.easy.mall.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.easy.mall.annotation.MyLog;
 import com.easy.mall.pojo.Admin;
 import com.easy.mall.pojo.dto.AdminPasswordDTO;
 import com.easy.mall.pojo.query.AdminQuery;
@@ -10,6 +11,9 @@ import com.easy.mall.service.IAdminService;
 import com.easy.mall.util.JwtUtil;
 import com.easy.mall.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
@@ -29,12 +33,15 @@ import java.util.Map;
 public class AdminController {
     @Autowired
     private IAdminService adminService;
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     //Restful    GET(查找)、POST(添加)、DELETE(删除)、PUT(修改)
     //@RequestMapping("/list")
     //@RequestMapping(value = "/list", method = {RequestMethod.GET, RequestMethod.POST})
     //@RequestMapping(value = "/list", method = RequestMethod.GET)
     //@RequestMapping(value = "/list", method = RequestMethod.GET)
+    @Transactional(propagation = Propagation.SUPPORTS)
     @GetMapping("/list")
     public Result list(AdminQuery adminQuery) {
         //PageInfo pageInfo = adminService.list(adminQuery);
@@ -44,6 +51,7 @@ public class AdminController {
 
     // /admin/deleteById?id=1
     // /admin/deleteById/1
+    @MyLog(module = "管理员模块")
     @DeleteMapping("/deleteById/{id}")
     public Result deleteById(@PathVariable Integer id) {
         adminService.removeById(id);
@@ -51,6 +59,7 @@ public class AdminController {
     }
 
     // /admin/deleteById/1,2,3
+    @MyLog(module = "管理员模块")
     @DeleteMapping("/deleteAll/{ids}")
     public Result deleteAll(@PathVariable Integer[] ids) {
         adminService.removeBatchByIds(Arrays.asList(ids));
@@ -62,6 +71,7 @@ public class AdminController {
     @PostMapping("/add")
     public Result add(@RequestBody Admin admin) {
         adminService.save(admin);
+        redisTemplate.opsForSet().add("uploadImageToDB", admin.getAvatar());
         return Result.ok("添加成功");
     }
 

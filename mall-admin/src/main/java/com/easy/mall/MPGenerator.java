@@ -15,7 +15,8 @@ import com.baomidou.mybatisplus.generator.fill.Column;
 
 public class MPGenerator {
     //需要配置
-    private static final String dbTables = "admin,user,category,product,order,order_item";             //需要生成的表名
+//    private static final String dbTables = "admin,user,category,product,order,order_item";             //需要生成的表名
+    private static final String dbTables = "oper_log";
     private static final Boolean enableSwagger = false;                 //是否开启Swagger
 
     public static void main(String[] args) {

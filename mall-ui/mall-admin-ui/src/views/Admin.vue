@@ -1,6 +1,6 @@
 <script setup>
     import adminApi  from "@/api/admin.js";
-    import {ref, reactive} from "vue";
+    import {ref, reactive, watch, onBeforeUnmount} from "vue";
     //图片上传
     import {Plus} from '@element-plus/icons-vue'
     import {ElMessage, ElMessageBox} from "element-plus";
@@ -132,8 +132,35 @@
 
     }
 
+    const avatarPreview = ref('')
+    let pendingUid
+    const resetPreview = () => {
+        if (avatarPreview.value) URL.revokeObjectURL(avatarPreview.value)
+        avatarPreview.value = ''
+        pendingUid = undefined
+    }
+    watch(dialogFormVisible, visible => {
+        if (!visible) resetPreview()
+    })
+    onBeforeUnmount(resetPreview)
+    const previewAvatar = file => {
+        if (file.status !== 'ready') return
+        resetPreview()
+        pendingUid = file.uid
+        avatarPreview.value = URL.createObjectURL(file.raw)
+    }
+    const handleAvatarError = (error, file) => {
+        if (file.uid !== pendingUid) return
+        resetPreview()
+        ElMessage.error('头像上传失败，请重新选择图片')
+    }
     const handleAvatarSuccess = (result, uploadFile) => {
-        admin.value.avatar = '/api/pic/' + result.data
+        if (uploadFile.uid !== pendingUid) return
+        if (result?.code != 0 || !result.data) {
+            return handleAvatarError(null, uploadFile)
+        }
+        admin.value.avatar = result.data
+        resetPreview()
     }
 
     import {useTokenStore} from "@/store/token.js";
@@ -215,10 +242,13 @@
                     action="/api/upload"
                     :show-file-list="false"
                     :on-success="handleAvatarSuccess"
+                    :on-change="previewAvatar"
+                    :on-error="handleAvatarError"
+                    accept="image/*"
                     :headers="headers"
                 >
-                    <!--<img v-if="admin.avatar" :src="admin.avatar" class="avatar"/>-->
-                    <AuthImg v-if="admin.avatar" class="avatar" :url="admin.avatar" :token="headers.Authorization"></AuthImg>
+                    <img v-if="avatarPreview || admin.avatar" :src="avatarPreview || admin.avatar"
+                         class="avatar" alt="头像预览" @error="ElMessage.error('图片加载失败，请检查图片地址和访问权限')"/>
                     <el-icon v-else class="avatar-uploader-icon">
                         <Plus/>
                     </el-icon>
@@ -228,7 +258,7 @@
         <template #footer>
             <div class="dialog-footer">
                 <el-button @click="dialogFormVisible = false">取消</el-button>
-                <el-button type="primary" @click="addOrUpdate">
+                <el-button type="primary" :disabled="!!avatarPreview" @click="addOrUpdate">
                     确认
                 </el-button>
             </div>

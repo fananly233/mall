@@ -1,16 +1,20 @@
 package com.easy.mall.controller;
 
+import com.easy.mall.util.AliOSSUtil;
 import com.easy.mall.util.Result;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.UUID;
 
 @RestController
 public class UploadController {
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     @RequestMapping("/upload")
     public Result upload(MultipartFile file) {
@@ -22,13 +26,23 @@ public class UploadController {
         String extension = filename.substring(filename.lastIndexOf("."));
         //06baaff712554d4dabcd0a60933c1661.png
         String newFilename = uuid + extension;
-        String filePath = "D:\\mypic\\" + newFilename;
+        //1.本地上传
+//        String filePath = "D:\\mypic\\" + newFilename;
+//        try {
+//            file.transferTo(new File(filePath));
+//        } catch (IOException e) {
+//            throw new RuntimeException(e);
+//        }
+        //2.阿里云OSS上传
+        String url = "";
         try {
-            file.transferTo(new File(filePath));
-        } catch (IOException e) {
+            url = AliOSSUtil.uploadFile(newFilename, file.getInputStream());
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        return Result.ok("上传成功", newFilename);
+        //3.将上传的图片名称保存到Redis中
+        redisTemplate.opsForSet().add("uploadImage", url);
+        return Result.ok("上传成功", url);
     }
 
     public static void main(String[] args) {

@@ -3,15 +3,20 @@ package com.easy.mall.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
+import com.easy.mall.annotation.MyLog;
 import com.easy.mall.pojo.Category;
 import com.easy.mall.pojo.query.CategoryQuery;
 import com.easy.mall.service.ICategoryService;
 import com.easy.mall.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -32,12 +37,37 @@ public class CategoryController {
     //@RequestMapping(value = "/list", method = {RequestMethod.GET, RequestMethod.POST})
     //@RequestMapping(value = "/list", method = RequestMethod.GET)
     //@RequestMapping(value = "/list", method = RequestMethod.GET)
+
+    //使用redis做缓存
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
+    @MyLog(module = "分类模块")
     @GetMapping("/list")
     public Result list(CategoryQuery categoryQuery) {
-        //PageInfo pageInfo = categoryService.list(categoryQuery);
-        IPage<Category> page = categoryService.list(categoryQuery);
+
+        IPage<Category> page = (IPage<Category>) redisTemplate.opsForValue().get("page");
+        if(ObjectUtils.isEmpty(page)){
+            page  = categoryService.list(categoryQuery);
+            redisTemplate.opsForValue().set("page",page);
+        }
         return Result.ok(page);
     }
+
+    //使用map集合做缓存
+    @Autowired
+    private Map<String,Object> map=new HashMap<>();
+    @MyLog(module = "分类模块")
+    @GetMapping("/list1")
+    public Result list1(CategoryQuery categoryQuery) {
+
+        IPage<Category> page = (IPage<Category>) map.get("page");
+        if(ObjectUtils.isEmpty(page)){
+            page  = categoryService.list(categoryQuery);
+            map.put("page",page);
+        }
+        return Result.ok(page);
+    }
+
 
     // /category/deleteById?id=1
     // /category/deleteById/1
